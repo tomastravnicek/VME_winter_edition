@@ -65,7 +65,7 @@ Morpheus-Description: Seasonal winter overlay for standard HPE VME UI: multi-lay
 Morpheus-Logo: assets/hpe-winter-logo.svg
 Morpheus-Logo-Dark: assets/hpe-winter-logo-dark.svg
 Morpheus-Labels: UI, UX, Winter, Seasonal, Theme, VM Essentials, HPE
-Morpheus-Repo: https://github.com/HewlettPackard/morpheus-winter-edition-plugin
+Morpheus-Repo: https://github.com/tomastravnicek/VME_winter_edition
 Morpheus-Min-Appliance-Version: 6.0.0
 
 EOF
