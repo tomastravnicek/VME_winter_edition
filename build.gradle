@@ -1,0 +1,84 @@
+buildscript {
+    repositories {
+        mavenLocal()
+        mavenCentral()
+        maven { url "https://plugins.gradle.org/m2/" }
+    }
+    dependencies {
+        classpath "com.github.johnrengelman:shadow:8.1.1"
+    }
+}
+
+apply plugin: 'java'
+apply plugin: 'groovy'
+apply plugin: 'idea'
+apply plugin: 'maven-publish'
+apply plugin: 'com.github.johnrengelman:shadow'
+
+group = project.findProperty('group') ?: 'com.hpe.morpheus.winter'
+version = project.findProperty('version') ?: '1.1.1'
+
+sourceCompatibility = JavaVersion.VERSION_11
+targetCompatibility = JavaVersion.VERSION_11
+
+ext {
+    morpheusApiVersion = project.findProperty('morpheusApiVersion') ?: '1.2.6'
+    groovyVersion = project.findProperty('groovyVersion') ?: '3.0.21'
+    slf4jVersion = project.findProperty('slf4jVersion') ?: '1.7.36'
+}
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+configurations {
+    provided
+}
+
+dependencies {
+    provided "com.morpheusdata:morpheus-plugin-api:${morpheusApiVersion}"
+    provided "org.codehaus.groovy:groovy-all:${groovyVersion}"
+    provided "io.reactivex.rxjava3:rxjava:3.1.7"
+    provided "org.slf4j:slf4j-api:${slf4jVersion}"
+    provided "org.slf4j:slf4j-parent:${slf4jVersion}"
+
+    testImplementation "com.morpheusdata:morpheus-plugin-api:${morpheusApiVersion}"
+    testImplementation "io.reactivex.rxjava3:rxjava:3.1.7"
+    testImplementation "org.slf4j:slf4j-parent:${slf4jVersion}"
+    testImplementation "org.codehaus.groovy:groovy-all:${groovyVersion}"
+}
+
+sourceSets {
+    main {
+        compileClasspath += configurations.provided
+    }
+}
+
+jar {
+    manifest {
+        attributes(
+            'Plugin-Class': 'com.hpe.morpheus.winter.WinterEditionPlugin',
+            'Plugin-Version': archiveVersion.get(),
+            'Morpheus-Name': 'HPE VM Essentials - Winter Edition (Nordic Frost)',
+            'Morpheus-Organization': 'HPE Morpheus VM Essentials',
+            'Morpheus-Code': 'morpheus-winter-edition-plugin',
+            'Morpheus-Description': 'Seasonal winter overlay for standard HPE VME UI: multi-layer snow, icicles, snow-capped logo and buttons, holiday train, shoveler, and snow FX.',
+            'Morpheus-Logo': 'assets/hpe-winter-logo.svg',
+            'Morpheus-Logo-Dark': 'assets/hpe-winter-logo-dark.svg',
+            'Morpheus-Labels': 'UI, UX, Winter, Seasonal, Theme, VM Essentials, HPE',
+            'Morpheus-Repo': 'https://github.com/HewlettPackard/morpheus-winter-edition-plugin',
+            'Morpheus-Min-Appliance-Version': '6.0.0'
+        )
+    }
+}
+
+shadowJar {
+    archiveClassifier.set('all')
+}
+
+tasks.withType(GenerateModuleMetadata) {
+    enabled = false
+}
+
+tasks.assemble.dependsOn tasks.shadowJar
