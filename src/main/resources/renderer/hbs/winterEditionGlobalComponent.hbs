@@ -422,6 +422,13 @@
   let userMode = loadUserMode(); // 'full' | 'subtle' | 'off'
   let snowCanvas, fxCanvas, snowCtx, fxCtx;
   let logoCapEl, iciclesEl, bottomStageEl, driftEl, trainEl, shovelerEl, toastEl, headerPillEl;
+  let activeLogoEl = null;
+  let lastLogoSig = '';
+  let lastLogoRedetectTs = 0;
+  let logoResizeObserver = null;
+  let observedLogoEl = null;
+  let observedHeaderEl = null;
+  let resizeSettleTimers = [];
   let flakes = [];
   let bursts = [];
   let windForce = 0;
@@ -624,7 +631,7 @@
   }
 
   function findVisibleLogoMedia(el) {
-    const mediaList = Array.from(el.querySelectorAll('img, svg'));
+    const mediaList = Array.from(el.querySelectorAll('img, svg, .hpe-logo-rect, [class*="hpe-logo" i]'));
     for (const m of mediaList) {
       if (!isVisible(m)) continue;
       const mr = m.getBoundingClientRect();
@@ -668,12 +675,13 @@
       'a[href="/dashboard"]',
       'a[href="#/"]'
     ];
+    const maxLeft = Math.max(380, Math.round((window.innerWidth || 1280) * 0.65));
     for (const sel of selectors) {
       const list = Array.from(scope.querySelectorAll(sel));
       for (const el of list) {
         if (!isVisible(el) || isExcludedLogoCandidate(el)) continue;
         const r = el.getBoundingClientRect();
-        if (r.top <= 95 && r.left <= 380 && r.width >= 14 && r.height >= 12 && r.height <= 95) {
+        if (r.top <= 95 && r.left <= maxLeft && r.width >= 14 && r.height >= 12 && r.height <= 95) {
           const media = findVisibleLogoMedia(el);
           return media || el;
         }
@@ -700,6 +708,72 @@
     return null;
   }
 
+  function positionLogoCapToElement(logoEl, headerZ) {
+    if (!logoCapEl || !logoEl || !isVisible(logoEl)) return false;
+    const r = logoEl.getBoundingClientRect();
+    if (r.top < -20 || r.top > 110 || r.width < 14) return false;
+
+    const tag = logoEl.tagName ? logoEl.tagName.toLowerCase() : '';
+    let cLeft = r.left;
+    let cTop = r.top;
+    let cWidth = r.width;
+    if (tag !== 'img' && tag !== 'svg') {
+      const cs = window.getComputedStyle(logoEl);
+      const padL = parseFloat(cs.paddingLeft) || 0;
+      const padT = parseFloat(cs.paddingTop) || 0;
+      const padR = parseFloat(cs.paddingRight) || 0;
+      cLeft = r.left + padL;
+      cTop = r.top + padT;
+      cWidth = Math.max(14, r.width - padL - padR);
+    }
+
+    const logoZ = Math.max(headerZ || 0, getEffectiveZIndex(logoEl));
+    const capW = cWidth <= 80
+      ? Math.max(38, Math.round(cWidth + 8))
+      : Math.max(52, Math.min(82, Math.round(cWidth * 0.48)));
+    const capH = Math.round(capW * 0.25);
+    let targetLeft = Math.round(cLeft - 3);
+    let targetTop = Math.max(0, Math.round(cTop - Math.round(capH * 0.44)));
+
+    logoCapEl.style.width = capW + 'px';
+    logoCapEl.style.height = capH + 'px';
+    logoCapEl.style.left = targetLeft + 'px';
+    logoCapEl.style.top = targetTop + 'px';
+    logoCapEl.style.setProperty('z-index', String(Math.max(1055, logoZ + 5)), 'important');
+    logoCapEl.style.setProperty('display', 'block', 'important');
+
+    // Self-correct if body/ancestor CSS transform or zoom shifts fixed positioning
+    const actual = logoCapEl.getBoundingClientRect();
+    const dx = targetLeft - actual.left;
+    const dy = targetTop - actual.top;
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+      logoCapEl.style.left = Math.round(targetLeft + dx) + 'px';
+      logoCapEl.style.top = Math.round(targetTop + dy) + 'px';
+    }
+
+    lastLogoSig = Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height);
+    return true;
+  }
+
+  function observeLogoTargets(headerBar, logoEl) {
+    if (typeof ResizeObserver !== 'function') return;
+    if (!logoResizeObserver) {
+      logoResizeObserver = new ResizeObserver(function() {
+        syncHeaderFrostAndLogo();
+      });
+    }
+    if (observedHeaderEl !== headerBar) {
+      if (observedHeaderEl) { try { logoResizeObserver.unobserve(observedHeaderEl); } catch (e) {} }
+      observedHeaderEl = headerBar || null;
+      if (observedHeaderEl) { try { logoResizeObserver.observe(observedHeaderEl); } catch (e) {} }
+    }
+    if (observedLogoEl !== logoEl) {
+      if (observedLogoEl) { try { logoResizeObserver.unobserve(observedLogoEl); } catch (e) {} }
+      observedLogoEl = logoEl || null;
+      if (observedLogoEl) { try { logoResizeObserver.observe(observedLogoEl); } catch (e) {} }
+    }
+  }
+
   function syncHeaderFrostAndLogo() {
     const headerBar = findTopHeaderBar();
     const headerZ = headerBar ? getEffectiveZIndex(headerBar) : 0;
@@ -717,33 +791,21 @@
 
     if (!logoCapEl) return;
     if (!CONFIG.enableSnowLogo || userMode === 'off') {
+      activeLogoEl = null;
+      lastLogoSig = '';
       logoCapEl.style.setProperty('display', 'none', 'important');
       return;
     }
 
     const logoEl = findLogoElement(headerBar) || findLogoElement(document);
-    if (!logoEl) {
+    activeLogoEl = logoEl || null;
+    observeLogoTargets(headerBar, logoEl);
+
+    if (!logoEl || !positionLogoCapToElement(logoEl, headerZ)) {
+      lastLogoSig = '';
       logoCapEl.style.setProperty('display', 'none', 'important');
       return;
     }
-
-    const r = logoEl.getBoundingClientRect();
-    if (r.top < -20 || r.top > 100 || r.width < 14) {
-      logoCapEl.style.setProperty('display', 'none', 'important');
-      return;
-    }
-
-    const logoZ = Math.max(headerZ, getEffectiveZIndex(logoEl));
-    const capW = r.width <= 80
-      ? Math.max(38, Math.round(r.width + 8))
-      : Math.max(52, Math.min(82, Math.round(r.width * 0.48)));
-    const capH = Math.round(capW * 0.25);
-    logoCapEl.style.width = capW + 'px';
-    logoCapEl.style.height = capH + 'px';
-    logoCapEl.style.left = Math.round(r.left - 3) + 'px';
-    logoCapEl.style.top = Math.max(0, Math.round(r.top - Math.round(capH * 0.44))) + 'px';
-    logoCapEl.style.setProperty('z-index', String(Math.max(1055, logoZ + 5)), 'important');
-    logoCapEl.style.setProperty('display', 'block', 'important');
 
     if (logoEl.tagName && logoEl.tagName.toLowerCase() === 'img' && !logoEl.dataset.hpeWinterImgLoadBound) {
       logoEl.dataset.hpeWinterImgLoadBound = '1';
@@ -1057,6 +1119,19 @@
       lastBgCheck = ts;
     }
 
+    if (CONFIG.enableSnowLogo && userMode !== 'off' && logoCapEl) {
+      if (!activeLogoEl || !isVisible(activeLogoEl) || !lastLogoRedetectTs || ts - lastLogoRedetectTs > 500) {
+        lastLogoRedetectTs = ts;
+        syncHeaderFrostAndLogo();
+      } else {
+        const lr = activeLogoEl.getBoundingClientRect();
+        const sig = Math.round(lr.left) + ',' + Math.round(lr.top) + ',' + Math.round(lr.width) + ',' + Math.round(lr.height);
+        if (sig !== lastLogoSig) {
+          syncHeaderFrostAndLogo();
+        }
+      }
+    }
+
     snowCtx.clearRect(0, 0, w, h);
     fxCtx.clearRect(0, 0, w, h);
 
@@ -1279,11 +1354,27 @@
       });
     }
 
-    window.addEventListener('resize', function() {
+    function handleViewportChange() {
       resizeCanvases();
       syncHeaderFrostAndLogo();
       mountHeaderPill();
-    }, { passive: true });
+      resizeSettleTimers.forEach(clearTimeout);
+      resizeSettleTimers = [
+        setTimeout(syncHeaderFrostAndLogo, 100),
+        setTimeout(syncHeaderFrostAndLogo, 360)
+      ];
+    }
+
+    window.addEventListener('resize', handleViewportChange, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', handleViewportChange, { passive: true });
+      window.visualViewport.addEventListener('scroll', syncHeaderFrostAndLogo, { passive: true });
+    }
+    document.addEventListener('transitionend', function(e) {
+      if (e.target && (e.target === observedHeaderEl || e.target === observedLogoEl || (observedHeaderEl && observedHeaderEl.contains(e.target)))) {
+        syncHeaderFrostAndLogo();
+      }
+    }, true);
 
     window.addEventListener('scroll', syncHeaderFrostAndLogo, { passive: true });
     document.addEventListener('load', function(e) {

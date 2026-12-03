@@ -1,4 +1,4 @@
-# HPE Morpheus VM Essentials — Winter Edition Plugin (v1.1.2)
+# HPE Morpheus VM Essentials — Winter Edition Plugin (v1.1.3)
 
 Bohatá, ale stále vkusná zimní a vánoční nadstavba (**Nordic Frost & HPE Emerald**) pro standardní webové rozhraní **HPE Morpheus VM Essentials**.
 
@@ -43,7 +43,7 @@ Plugin **nemění** původní barevnou paletu ani rozložení dashboardů — p�
 Výsledný balíček:
 
 ```text
-build/libs/morpheus-winter-edition-plugin-1.1.2-all.jar
+build/libs/morpheus-winter-edition-plugin-1.1.3-all.jar
 ```
 
 Import do HPE VME provedete v **Administration → Integrations → Plugins → + ADD** nahráním tohoto `.jar` souboru.
