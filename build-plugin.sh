@@ -2,7 +2,7 @@
 set -euo pipefail
 
 echo "=================================================================="
-echo "  HPE Morpheus VM Essentials — Winter Edition Builder (v1.1.1)"
+echo "  HPE Morpheus VM Essentials — Winter Edition Builder (v1.1.2)"
 echo "=================================================================="
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -57,7 +57,7 @@ if [ -x "$JDK_HOME/bin/java" ] && [ -x "$JDK_HOME/bin/jar" ]; then
     cat > build/MANIFEST.MF << 'EOF'
 Manifest-Version: 1.0
 Plugin-Class: com.hpe.morpheus.winter.WinterEditionPlugin
-Plugin-Version: 1.1.1
+Plugin-Version: 1.1.2
 Morpheus-Name: HPE VM Essentials - Winter Edition (Nordic Frost)
 Morpheus-Organization: HPE Morpheus VM Essentials
 Morpheus-Code: morpheus-winter-edition-plugin
@@ -70,23 +70,23 @@ Morpheus-Min-Appliance-Version: 6.0.0
 
 EOF
 
-    echo "-> Packaging morpheus-winter-edition-plugin-1.1.1-all.jar..."
-    "$JAR_BIN" cfm build/libs/morpheus-winter-edition-plugin-1.1.1-all.jar build/MANIFEST.MF -C build/classes .
-    cp -f build/libs/morpheus-winter-edition-plugin-1.1.1-all.jar ./morpheus-winter-edition-plugin-1.1.1-all.jar
+    echo "-> Packaging morpheus-winter-edition-plugin-1.1.2-all.jar..."
+    "$JAR_BIN" cfm build/libs/morpheus-winter-edition-plugin-1.1.2-all.jar build/MANIFEST.MF -C build/classes .
+    cp -f build/libs/morpheus-winter-edition-plugin-1.1.2-all.jar ./morpheus-winter-edition-plugin-1.1.2-all.jar
 elif command -v gradle >/dev/null 2>&1; then
     echo "-> Building plugin JAR via local Gradle..."
     gradle clean shadowJar
-    cp -f build/libs/morpheus-winter-edition-plugin-1.1.1-all.jar ./morpheus-winter-edition-plugin-1.1.1-all.jar
+    cp -f build/libs/morpheus-winter-edition-plugin-1.1.2-all.jar ./morpheus-winter-edition-plugin-1.1.2-all.jar
 elif command -v docker >/dev/null 2>&1; then
     echo "-> Building plugin JAR inside Docker (gradle:8.5-jdk11)..."
     docker run --rm -v "$(pwd)":/home/gradle/project -w /home/gradle/project gradle:8.5-jdk11 gradle clean shadowJar
-    cp -f build/libs/morpheus-winter-edition-plugin-1.1.1-all.jar ./morpheus-winter-edition-plugin-1.1.1-all.jar
+    cp -f build/libs/morpheus-winter-edition-plugin-1.1.2-all.jar ./morpheus-winter-edition-plugin-1.1.2-all.jar
 else
     echo "[!] Nebyl nalezen JDK ani Gradle ani Docker."
     exit 1
 fi
 
 echo ""
-echo "✅ Hotovo! Výsledný plugin v1.1.1 pro import do HPE Morpheus VM Essentials najdete v:"
-ls -lh build/libs/morpheus-winter-edition-plugin-1.1.1-all.jar ./morpheus-winter-edition-plugin-1.1.1-all.jar
+echo "✅ Hotovo! Výsledný plugin v1.1.2 pro import do HPE Morpheus VM Essentials najdete v:"
+ls -lh build/libs/morpheus-winter-edition-plugin-1.1.2-all.jar ./morpheus-winter-edition-plugin-1.1.2-all.jar
 echo "=================================================================="

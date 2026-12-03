@@ -23,9 +23,9 @@
   #hpe-winter-logo-cap {
     position: fixed !important;
     pointer-events: none !important;
-    z-index: 1042 !important;
+    z-index: 1055 !important;
     display: none;
-    filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.42));
+    filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.45));
     transition: opacity 0.25s ease;
   }
 
@@ -468,7 +468,9 @@
     });
     svg.appendChild(createSvgEl('path', {
       d: 'M1 11 C5 3 14 1.5 22 4.8 C28 7.5 35 1.2 44.5 2.0 C53 2.7 60 7.2 66.5 4.4 C69.5 3.1 71 4.9 71 8.8 C71 10.8 67.5 11.8 63.5 11.0 C58 9.8 52.5 12.2 45.5 11.0 C38 9.8 31.5 12.4 23.5 10.8 C16.5 9.3 9.5 12.4 3.5 11.0 C1.5 10.5 0.5 10.8 1 11 Z',
-      fill: '#FFFFFF'
+      fill: '#FFFFFF',
+      stroke: '#BAE6FD',
+      'stroke-width': '0.75'
     }));
     svg.appendChild(createSvgEl('path', {
       d: 'M14 10.5 C14 15 17 15 17 10.5 Z M36 10.5 C36 14 38.5 14 38.5 10.5 Z M56 10.5 C56 15.8 59 15.8 59 10.5 Z',
@@ -612,17 +614,56 @@
     return candidates[0].el;
   }
 
+  function isExcludedLogoCandidate(el) {
+    if (!el || el.closest('#hpe-qnav-bar') || el.closest('#hpe-winter-header-pill') || el.closest('#hpe-winter-bottom-stage') || el.closest('#hpe-winter-shoveler')) return true;
+    const cls = (typeof el.className === 'string' ? el.className : (el.getAttribute('class') || '')).toLowerCase();
+    const id = (el.id || '').toLowerCase();
+    const hint = cls + ' ' + id;
+    if (/(avatar|user-?menu|profile|toggle|hamburger|sidebar-toggle|menu-btn|dropdown|bell|notification)/.test(hint)) return true;
+    return false;
+  }
+
+  function findVisibleLogoMedia(el) {
+    const mediaList = Array.from(el.querySelectorAll('img, svg'));
+    for (const m of mediaList) {
+      if (!isVisible(m)) continue;
+      const mr = m.getBoundingClientRect();
+      if (mr.width >= 14 && mr.height >= 10) return m;
+    }
+    return null;
+  }
+
+  function getEffectiveZIndex(el) {
+    let maxZ = 0;
+    let cur = el;
+    while (cur && cur.nodeType === 1) {
+      const z = parseInt(window.getComputedStyle(cur).zIndex, 10);
+      if (!isNaN(z) && z > maxZ) maxZ = z;
+      cur = cur.parentElement;
+    }
+    return maxZ;
+  }
+
   function findLogoElement(headerBar) {
     const scope = headerBar || document;
     const selectors = [
       'a.navbar-brand',
       '.navbar-brand',
       'a.logo',
+      '.logo',
       '.header-logo',
       '.brand-logo',
       '#header-logo',
-      'a[class*="brand" i]',
-      'a[class*="logo" i]',
+      '[class*="brand" i]',
+      '[class*="logo" i]',
+      '[id*="logo" i]',
+      '[id*="brand" i]',
+      'img[alt*="Morpheus" i]',
+      'img[alt*="HPE" i]',
+      'img[alt*="VM Essentials" i]',
+      'img[src*="logo" i]',
+      'img[src*="whitelabel" i]',
+      'img[src*="brand" i]',
       'a[href="/"]',
       'a[href="/dashboard"]',
       'a[href="#/"]'
@@ -630,58 +671,84 @@
     for (const sel of selectors) {
       const list = Array.from(scope.querySelectorAll(sel));
       for (const el of list) {
-        if (!isVisible(el)) continue;
-        if (el.closest('#hpe-qnav-bar') || el.closest('#hpe-winter-header-pill')) continue;
+        if (!isVisible(el) || isExcludedLogoCandidate(el)) continue;
         const r = el.getBoundingClientRect();
-        if (r.top <= 95 && r.left <= 380 && r.width >= 20 && r.height >= 14 && r.height <= 95) {
-          const media = el.querySelector('img, svg');
-          return (media && isVisible(media)) ? media : el;
+        if (r.top <= 95 && r.left <= 380 && r.width >= 14 && r.height >= 12 && r.height <= 95) {
+          const media = findVisibleLogoMedia(el);
+          return media || el;
         }
       }
+    }
+
+    // Fallback: leftmost visible img/svg in the top header area
+    const mediaScope = headerBar || document;
+    const mediaCandidates = [];
+    Array.from(mediaScope.querySelectorAll('img, svg')).forEach(function(m) {
+      if (!isVisible(m) || isExcludedLogoCandidate(m)) return;
+      if (m.id && m.id.indexOf('hpe-winter-') === 0) return;
+      const r = m.getBoundingClientRect();
+      if (r.top >= -10 && r.top <= 90 && r.left >= 0 && r.left <= 320 && r.width >= 16 && r.width <= 340 && r.height >= 12 && r.height <= 80) {
+        mediaCandidates.push({ el: m, left: r.left, top: r.top });
+      }
+    });
+    if (mediaCandidates.length) {
+      mediaCandidates.sort(function(a, b) {
+        return (a.left - b.left) || (a.top - b.top);
+      });
+      return mediaCandidates[0].el;
     }
     return null;
   }
 
   function syncHeaderFrostAndLogo() {
     const headerBar = findTopHeaderBar();
+    const headerZ = headerBar ? getEffectiveZIndex(headerBar) : 0;
 
     if (iciclesEl) {
       if (CONFIG.enableFrostGlow && userMode === 'full' && headerBar) {
         const hr = headerBar.getBoundingClientRect();
         iciclesEl.style.top = Math.max(0, Math.round(hr.bottom - 1)) + 'px';
-        iciclesEl.style.display = 'block';
+        iciclesEl.style.setProperty('z-index', String(Math.max(1036, headerZ + 1)), 'important');
+        iciclesEl.style.setProperty('display', 'block', 'important');
       } else {
-        iciclesEl.style.display = 'none';
+        iciclesEl.style.setProperty('display', 'none', 'important');
       }
     }
 
     if (!logoCapEl) return;
     if (!CONFIG.enableSnowLogo || userMode === 'off') {
-      logoCapEl.style.display = 'none';
+      logoCapEl.style.setProperty('display', 'none', 'important');
       return;
     }
 
     const logoEl = findLogoElement(headerBar) || findLogoElement(document);
     if (!logoEl) {
-      logoCapEl.style.display = 'none';
+      logoCapEl.style.setProperty('display', 'none', 'important');
       return;
     }
 
     const r = logoEl.getBoundingClientRect();
-    if (r.top < -20 || r.top > 100 || r.width < 18) {
-      logoCapEl.style.display = 'none';
+    if (r.top < -20 || r.top > 100 || r.width < 14) {
+      logoCapEl.style.setProperty('display', 'none', 'important');
       return;
     }
 
+    const logoZ = Math.max(headerZ, getEffectiveZIndex(logoEl));
     const capW = r.width <= 80
-      ? Math.max(42, Math.round(r.width + 8))
+      ? Math.max(38, Math.round(r.width + 8))
       : Math.max(52, Math.min(82, Math.round(r.width * 0.48)));
     const capH = Math.round(capW * 0.25);
     logoCapEl.style.width = capW + 'px';
     logoCapEl.style.height = capH + 'px';
     logoCapEl.style.left = Math.round(r.left - 3) + 'px';
-    logoCapEl.style.top = Math.max(0, Math.round(r.top - Math.round(capH * 0.48))) + 'px';
-    logoCapEl.style.display = 'block';
+    logoCapEl.style.top = Math.max(0, Math.round(r.top - Math.round(capH * 0.44))) + 'px';
+    logoCapEl.style.setProperty('z-index', String(Math.max(1055, logoZ + 5)), 'important');
+    logoCapEl.style.setProperty('display', 'block', 'important');
+
+    if (logoEl.tagName && logoEl.tagName.toLowerCase() === 'img' && !logoEl.dataset.hpeWinterImgLoadBound) {
+      logoEl.dataset.hpeWinterImgLoadBound = '1';
+      logoEl.addEventListener('load', syncHeaderFrostAndLogo, { passive: true });
+    }
 
     if (!logoEl.dataset.hpeWinterLogoBound) {
       logoEl.dataset.hpeWinterLogoBound = '1';
@@ -1219,6 +1286,14 @@
     }, { passive: true });
 
     window.addEventListener('scroll', syncHeaderFrostAndLogo, { passive: true });
+    document.addEventListener('load', function(e) {
+      if (e.target && e.target.tagName && e.target.tagName.toLowerCase() === 'img') {
+        syncHeaderFrostAndLogo();
+      }
+    }, true);
+    setTimeout(syncHeaderFrostAndLogo, 350);
+    setTimeout(syncHeaderFrostAndLogo, 1200);
+    setTimeout(syncHeaderFrostAndLogo, 3000);
     document.addEventListener('visibilitychange', function() {
       if (!document.hidden) ensureLoop();
     });

@@ -16,7 +16,7 @@ apply plugin: 'maven-publish'
 apply plugin: 'com.github.johnrengelman:shadow'
 
 group = project.findProperty('group') ?: 'com.hpe.morpheus.winter'
-version = project.findProperty('version') ?: '1.1.1'
+version = project.findProperty('version') ?: '1.1.2'
 
 sourceCompatibility = JavaVersion.VERSION_11
 targetCompatibility = JavaVersion.VERSION_11
