@@ -1,5 +1,7 @@
 # HPE Morpheus VM Essentials — Winter Edition Plugin (v1.1.3)
 
+> 🌐 **Jazyk / Language:** **Čeština** | [English](README.en.md)
+
 Bohatá, ale stále vkusná zimní a vánoční nadstavba (**Nordic Frost & HPE Emerald**) pro standardní webové rozhraní **HPE Morpheus VM Essentials**.
 
 Plugin **nemění** původní barevnou paletu ani rozložení dashboardů — přidává pouze lehkou CSS a JS vrstvu nad stávající rozhraní VME pomocí `AbstractGlobalUIComponentProvider`.
