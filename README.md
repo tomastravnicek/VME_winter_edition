@@ -2,6 +2,9 @@
 
 > 🌐 **Jazyk / Language:** **Čeština** | [English](README.en.md)
 
+> [!NOTE]
+> **Neoficiální / komunitní „for fun“ projekt:** Tento plugin není oficiálním produktem společnosti Hewlett Packard Enterprise ani Morpheus Data. Vznikl jako sezónní sváteční zpestření UI pro radost administrátorů — používáte jej na vlastní uvážení (ideálně nejdříve v labu/testovacím prostředí).
+
 Bohatá, ale stále vkusná zimní a vánoční nadstavba (**Nordic Frost & HPE Emerald**) pro standardní webové rozhraní **HPE Morpheus VM Essentials**.
 
 Plugin **nemění** původní barevnou paletu ani rozložení dashboardů — přidává pouze lehkou CSS a JS vrstvu nad stávající rozhraní VME pomocí `AbstractGlobalUIComponentProvider`.

@@ -2,6 +2,9 @@
 
 > 🌐 **Language:** **English** | [Čeština](README.md)
 
+> [!NOTE]
+> **Unofficial / Community "For Fun" Project:** This plugin is not an official Hewlett Packard Enterprise or Morpheus Data product. It was created purely as a seasonal holiday UI enhancement for fun — use it at your own discretion (ideally try it in a lab or test environment first).
+
 A rich yet tasteful winter and holiday UI overlay (**Nordic Frost & HPE Emerald**) for the standard **HPE Morpheus VM Essentials (VME)** web interface.
 
 The plugin **does not alter** the original color palette or dashboard layout — it injects a lightweight CSS and JavaScript layer over the existing VME UI via `AbstractGlobalUIComponentProvider`.
